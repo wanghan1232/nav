@@ -66,10 +66,6 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
-        base_link_fake:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
         imu_link:
           Alpha: 1
           Show Axes: false
@@ -114,8 +110,6 @@ Visualization Manager:
         All Enabled: false
         base_link:
           Value: true
-        base_link_fake:
-          Value: true
         imu_link:
           Value: true
         lidar_odom:
@@ -144,8 +138,6 @@ Visualization Manager:
           odom:
             lidar_odom:
               base_link:
-                base_link_fake:
-                  {}
                 imu_link:
                   {}
                 livox_frame:
@@ -547,9 +539,9 @@ Visualization Manager:
     - Class: rviz_default_plugins/Axes
       Enabled: true
       Length: 0.5
-      Name: base_link_fake
+      Name: base_link
       Radius: 0.07999999821186066
-      Reference Frame: base_link_fake
+      Reference Frame: base_link
       Value: true
   Enabled: true
   Global Options:

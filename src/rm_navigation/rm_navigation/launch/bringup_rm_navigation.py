@@ -64,13 +64,12 @@ def generate_launch_description():
 
     declare_map_yaml_cmd = DeclareLaunchArgument(
         'map',
-        default_value= os.path.join(bringup_dir,'map', 'RMUL.yaml'),
         description='Full path to map yaml file to load')
 
     declare_use_sim_time_cmd = DeclareLaunchArgument(
         'use_sim_time',
-        default_value='True',
-        description='Use simulation (Gazebo) clock if true')
+        default_value='False',
+        description='Use the ROS clock if true')
 
     declare_params_file_cmd = DeclareLaunchArgument(
         'params_file',

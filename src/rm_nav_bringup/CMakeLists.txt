@@ -9,9 +9,13 @@ find_package(ament_cmake_auto REQUIRED)
 
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
   set(ament_cmake_copyright_FOUND TRUE)
   ament_lint_auto_find_test_dependencies()
+  ament_add_pytest_test(test_super_lio_nav_bridge test/test_super_lio_nav_bridge.py)
 endif()
+
+install(PROGRAMS src/super_lio_nav_bridge.py DESTINATION lib/${PROJECT_NAME})
 
 ament_auto_package(
   INSTALL_TO_SHARE
@@ -19,7 +23,7 @@ ament_auto_package(
   config
   map
   PCD
-  rviz
+  meshes
   urdf
 )
 

@@ -1,4 +1,7 @@
 import os
+import atexit
+import json
+import tempfile
 import yaml
 
 from ament_index_python.packages import get_package_share_directory
@@ -34,15 +37,8 @@ def generate_launch_description():
     segmentation_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'segmentation_real.yaml')
     ########################## linefit_ground_segementation parameters end ############################
 
-    #################################### FAST_LIO parameters start ####################################
-    fastlio_mid360_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'fastlio_mid360_real.yaml')
-    fastlio_rviz_cfg_dir = os.path.join(rm_nav_bringup_dir, 'rviz', 'fastlio.rviz')
-    ##################################### FAST_LIO parameters end #####################################
-
-    ################################### POINT_LIO parameters start ####################################
-    pointlio_mid360_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'pointlio_mid360_real.yaml')
-    pointlio_rviz_cfg_dir = os.path.join(rm_nav_bringup_dir, 'rviz', 'pointlio.rviz')
-    #################################### POINT_LIO parameters end #####################################
+    super_lio_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'super_lio_real.yaml')
+    super_lio_rviz_cfg_dir = os.path.join(get_package_share_directory('super_lio'), 'rviz', 'lio.rviz')
 
     ################################## slam_toolbox parameters start ##################################
     slam_toolbox_map_dir = PathJoinSubstitution([rm_nav_bringup_dir, 'map', world])
@@ -57,49 +53,37 @@ def generate_launch_description():
 
     ################################ icp_registration parameters start ################################
     icp_pcd_dir = PathJoinSubstitution([rm_nav_bringup_dir, 'PCD', world]), ".pcd"
-    icp_registration_params_dir = os.path.join(rm_nav_bringup_dir, 'config', 'simulation', 'icp_registration_sim.yaml')
+    icp_registration_params_dir = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'icp_registration_real.yaml')
     ################################# icp_registration parameters end #################################
 
     ############################# pointcloud_downsampling parameters start ############################
     pointcloud_downsampling_config_dir = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'pointcloud_downsampling_real.yaml')
     ############################# pointcloud_downsampling parameters start ############################
 
-    ####################### Livox_ros_driver2 parameters start #######################
-    xfer_format   = 4    # 0-PointCloud2Msg(PointXYZRTL), 1-LivoxCustomMsg, 2-PclPxyziMsg, 3-LivoxImuMsg, 4-AllMsg
-    multi_topic   = 0    # 0-All LiDARs share the same topic, 1-One LiDAR one topic
-    data_src      = 0    # 0-lidar, others-Invalid data src
-    publish_freq  = 10.0 # freqency of publish, 5.0, 10.0, 20.0, 50.0, etc.
-    output_type   = 0
-    frame_id      = 'livox_frame'
-    lvx_file_path = '/home/livox/livox_test.lvx'
-    cmdline_bd_code = 'livox0000000001'
+    driver_params_file = os.path.join(
+        rm_nav_bringup_dir, 'config', 'reality', 'driver_params_real.yaml')
+    with open(driver_params_file, encoding='utf-8') as config_file:
+        driver_config = yaml.safe_load(config_file)
 
-    cur_path = os.path.split(os.path.realpath(__file__))[0] + '/'
-    cur_config_path = cur_path + '../config'
-    user_config_path = os.path.join(cur_config_path, 'reality', 'MID360_config.json')
-
-    livox_ros2_params = [
-        {"xfer_format": xfer_format},
-        {"multi_topic": multi_topic},
-        {"data_src": data_src},
-        {"publish_freq": publish_freq},
-        {"output_data_type": output_type},
-        {"frame_id": frame_id},
-        {"lvx_file_path": lvx_file_path},
-        {"user_config_path": user_config_path},
-        {"cmdline_input_bd_code": cmdline_bd_code}
-    ]
-    ####################### Livox_ros_driver2 parameters end #########################
+    # Livox requires JSON for network settings. Generate it from the single editable YAML.
+    with tempfile.NamedTemporaryFile(
+        mode='w', suffix='_mid360.json', prefix='pb_rm_',
+        encoding='utf-8', delete=False) as lidar_config_file:
+        json.dump(driver_config['lidar']['hardware'], lidar_config_file, indent=2)
+        user_config_path = lidar_config_file.name
+    atexit.register(os.unlink, user_config_path)
+    livox_ros2_params = dict(driver_config['lidar']['ros_parameters'])
+    livox_ros2_params['user_config_path'] = user_config_path
 
     declare_use_sim_time_cmd = DeclareLaunchArgument(
         'use_sim_time',
         default_value='False',
-        description='Use reality (Gazebo) clock if true')
+        description='Use the ROS clock if true')
 
     declare_use_lio_rviz_cmd = DeclareLaunchArgument(
         'lio_rviz',
         default_value='False',
-        description='Visualize FAST_LIO or Point_LIO cloud_map if true')
+        description='Visualize Super-LIO output if true')
     
     declare_nav_rviz_cmd = DeclareLaunchArgument(
         'nav_rviz',
@@ -108,19 +92,13 @@ def generate_launch_description():
 
     declare_world_cmd = DeclareLaunchArgument(
         'world',
-        default_value='328',
-        description='Select world (map file, pcd file, world file share the same name prefix as the this parameter)')
+        description='Select the shared map and PCD filename prefix')
 
     declare_mode_cmd = DeclareLaunchArgument(
         'mode',
         default_value='',
         description='Choose mode: nav, mapping')
     
-    declare_LIO_cmd = DeclareLaunchArgument(
-        'lio',
-        default_value='fast_lio',
-        description='Choose lio alogrithm: fastlio or pointlio')
-
     declare_localization_cmd = DeclareLaunchArgument(
         'localization',
         default_value='',
@@ -143,7 +121,17 @@ def generate_launch_description():
         executable='livox_ros_driver2_node',
         name='livox_lidar_publisher',
         output='screen',
-        parameters=livox_ros2_params
+        parameters=[livox_ros2_params]
+    )
+
+    imu_config = driver_config['imu']
+    start_hipnuc_imu_node = Node(
+        package='hipnuc_imu',
+        executable='talker',
+        name='IMU_publisher',
+        parameters=[imu_config['ros_parameters']],
+        condition=IfCondition(str(imu_config['enabled']).lower()),
+        output='screen'
     )
 
     bringup_imu_complementary_filter_node = Node(
@@ -193,72 +181,30 @@ def generate_launch_description():
 
     bringup_LIO_group = GroupAction([
         Node(
-            package="tf2_ros",
-            executable="static_transform_publisher",
-            # Copy from the 'livox_joint' in 'sentry_robot.xacro'.
-            arguments=[
-                # Useless arguments, provided by LIO in publish_odometry() function
-                # '--x', '0.0',
-                # '--y', '0.0',
-                # '--z', '0.0',
-                # '--roll', '0.0',
-                # '--pitch', '0.0',
-                # '--yaw', '0.0',
-                '--frame-id', 'odom',
-                '--child-frame-id', 'lidar_odom'
-            ],
+            package='tf2_ros',
+            executable='static_transform_publisher',
+            arguments=['--frame-id', 'odom', '--child-frame-id', 'world'],
+            parameters=[{'use_sim_time': use_sim_time}]
         ),
-
-        GroupAction(
-            condition = LaunchConfigurationEquals('lio', 'fastlio'),
-            actions=[
-            Node(
-                package='fast_lio',
-                executable='fastlio_mapping',
-                parameters=[
-                    fastlio_mid360_params,
-                    {use_sim_time: use_sim_time}
-                ],
-                output='screen'
-            ),
-            Node(
-                package='rviz2',
-                executable='rviz2',
-                arguments=['-d', fastlio_rviz_cfg_dir],
-                condition = IfCondition(use_lio_rviz),
-            ),
-        ]),
-
-        GroupAction(
-            condition = LaunchConfigurationEquals('lio', 'pointlio'),
-            actions=[
-            Node(
-                package='point_lio',
-                executable='pointlio_mapping',
-                name='laserMapping',
-                output='screen',
-                parameters=[
-                    pointlio_mid360_params,
-                    {'use_sim_time': use_sim_time,
-                    'use_imu_as_input': False,  # Change to True to use IMU as input of Point-LIO
-                    'prop_at_freq_of_imu': True,
-                    'check_satu': True,
-                    'init_map_size': 10,
-                    'point_filter_num': 3,  # Options: 1, 3
-                    'space_down_sample': True,
-                    'filter_size_surf': 0.5,  # Options: 0.5, 0.3, 0.2, 0.15, 0.1
-                    'filter_size_map': 0.5,  # Options: 0.5, 0.3, 0.15, 0.1
-                    'ivox_nearby_type': 6,   # Options: 0, 6, 18, 26
-                    'runtime_pos_log_enable': False}
-                ],
-            ),
-            Node(
-                package='rviz2',
-                executable='rviz2',
-                arguments=['-d', pointlio_rviz_cfg_dir],
-                condition = IfCondition(use_lio_rviz),
-            )
-        ])
+        Node(
+            package='super_lio',
+            executable='super_lio_node',
+            name='super_lio_node',
+            parameters=[super_lio_params, {'use_sim_time': use_sim_time}],
+            output='screen'
+        ),
+        Node(
+            package='rm_nav_bringup',
+            executable='super_lio_nav_bridge.py',
+            parameters=[{'use_sim_time': use_sim_time, 'robot_frame': 'base_link'}],
+            output='screen'
+        ),
+        Node(
+            package='rviz2',
+            executable='rviz2',
+            arguments=['-d', super_lio_rviz_cfg_dir],
+            condition=IfCondition(use_lio_rviz)
+        )
     ])
 
     start_localization_group = GroupAction(
@@ -315,16 +261,6 @@ def generate_launch_description():
         ]
     )
 
-    bringup_fake_vel_transform_node = Node(
-        package='fake_vel_transform',
-        executable='fake_vel_transform_node',
-        output='screen',
-        parameters=[{
-            'use_sim_time': use_sim_time,
-            'spin_speed': 0.0 # rad/s
-        }]
-    )
-
     start_mapping = Node(
         condition = LaunchConfigurationEquals('mode', 'mapping'),
         package='slam_toolbox',
@@ -354,16 +290,15 @@ def generate_launch_description():
     ld.add_action(declare_world_cmd)
     ld.add_action(declare_mode_cmd)
     ld.add_action(declare_localization_cmd)
-    ld.add_action(declare_LIO_cmd)
     
     ld.add_action(start_robot_state_publisher_cmd)
     ld.add_action(start_livox_ros_driver2_node)
+    ld.add_action(start_hipnuc_imu_node)
     ld.add_action(bringup_imu_complementary_filter_node)
     ld.add_action(bringup_linefit_ground_segmentation_node)
     ld.add_action(bringup_pointcloud_to_laserscan_node)
     ld.add_action(bringup_LIO_group)
     ld.add_action(start_localization_group)
-    ld.add_action(bringup_fake_vel_transform_node)
     ld.add_action(start_mapping)
     ld.add_action(start_navigation2)
 
