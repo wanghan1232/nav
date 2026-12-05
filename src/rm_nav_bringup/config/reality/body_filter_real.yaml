@@ -1,0 +1,12 @@
+body_filter:
+  ros__parameters:
+    input_topic: /livox/lidar/pointcloud
+    output_topic: /livox/lidar_filtered
+    # Distances in meters from the lidar origin to the robot body edges.
+    # +x forward, +y left, +z up in livox_frame; measure on the real robot.
+    front_distance: 0.2
+    back_distance: 0.2
+    left_distance: 0.4
+    right_distance: 0.2
+    below_distance: 0.1
+    above_distance: 0.2

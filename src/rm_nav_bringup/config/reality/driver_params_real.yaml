@@ -1,7 +1,7 @@
 # Hardware settings for bringup_real.launch.py. Adjust these to match the robot.
 lidar:
   ros_parameters:
-    xfer_format: 4            # 4 publishes both PointCloud2 and Livox CustomMsg.
+    xfer_format: 1            # Livox CustomMsg; the perception converter publishes PointCloud2.
     multi_topic: 0
     data_src: 0               # 0 reads the physical lidar.
     publish_freq: 10.0

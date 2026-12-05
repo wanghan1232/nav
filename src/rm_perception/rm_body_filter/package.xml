@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>rm_body_filter</name>
+  <version>0.0.1</version>
+  <description>Remove robot body returns from PointCloud2 using a crop box.</description>
+  <maintainer email="xkrj_0930@qq.com">wanghan1232</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>pcl_conversions</depend>
+  <depend>libpcl-all-dev</depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

@@ -13,6 +13,8 @@
   <exec_depend>rviz2</exec_depend>
   <exec_depend>livox_ros_driver2</exec_depend>
   <exec_depend>super_lio</exec_depend>
+  <exec_depend>livox_custom_to_pointcloud2</exec_depend>
+  <exec_depend>rm_body_filter</exec_depend>
   <exec_depend>nav2_mppi_controller</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>nav_msgs</exec_depend>

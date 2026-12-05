@@ -35,6 +35,7 @@ def generate_launch_description():
 
     ########################## linefit_ground_segementation parameters start ##########################
     segmentation_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'segmentation_real.yaml')
+    body_filter_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'body_filter_real.yaml')
     ########################## linefit_ground_segementation parameters end ############################
 
     super_lio_params = os.path.join(rm_nav_bringup_dir, 'config', 'reality', 'super_lio_real.yaml')
@@ -122,6 +123,23 @@ def generate_launch_description():
         name='livox_lidar_publisher',
         output='screen',
         parameters=[livox_ros2_params]
+    )
+
+    start_livox_custom_to_pointcloud2_node = Node(
+        package='livox_custom_to_pointcloud2',
+        executable='custom_to_pointcloud2_node',
+        name='custom_to_pointcloud2',
+        output='screen',
+        parameters=[{'input_topic': '/livox/lidar',
+                     'output_topic': '/livox/lidar/pointcloud'}]
+    )
+
+    start_body_filter_node = Node(
+        package='rm_body_filter',
+        executable='body_filter_node',
+        name='body_filter',
+        output='screen',
+        parameters=[body_filter_params]
     )
 
     imu_config = driver_config['imu']
@@ -293,6 +311,8 @@ def generate_launch_description():
     
     ld.add_action(start_robot_state_publisher_cmd)
     ld.add_action(start_livox_ros_driver2_node)
+    ld.add_action(start_livox_custom_to_pointcloud2_node)
+    ld.add_action(start_body_filter_node)
     ld.add_action(start_hipnuc_imu_node)
     ld.add_action(bringup_imu_complementary_filter_node)
     ld.add_action(bringup_linefit_ground_segmentation_node)
